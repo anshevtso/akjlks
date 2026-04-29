@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Road Trip: Наш Журнал</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@latest/dist/leaflet-routing-machine.css" />
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+#map { height: 100vh; width: 100%; }
+</style>
+</head>
+<body class="overflow-hidden">
+
+<div id="map"></div>
+
+<div class="fixed bottom-6 left-4 z-[1000] bg-white p-4 rounded-xl shadow-2xl w-64 border border-gray-200">
+<h2 class="font-bold text-gray-800 mb-2">Наше путешествие</h2>
+<input id="name" type="text" placeholder="Название места..." class="w-full border border-gray-300 rounded p-2 mb-2 text-sm focus:outline-none">
+<button onclick="enableClickMode()" class="w-full bg-blue-600 text-white py-2 rounded font-semibold hover:bg-blue-700 transition mb-2">Выбрать точку на карте</button>
+
+<div class="grid grid-cols-2 gap-2">
+<button onclick="exportPoints()" class="bg-gray-500 text-white py-1 rounded text-xs">Экспорт</button>
+<button onclick="importPoints()" class="bg-gray-500 text-white py-1 rounded text-xs">Импорт</button>
+</div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet-routing-machine@latest/dist/leaflet-routing-machine.js"></script>
+
+<script>
+const map = L.map('map').setView([54.5, 29.5], 7);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+let savedPoints = JSON.parse(localStorage.getItem('myPoints') || '[]');
+
+function renderPoints() {
+savedPoints.forEach(p => {
+L.marker([p.lat, p.lng]).addTo(map).bindPopup(`<div class="font-bold">${p.name}</div>`);
+});
+}
+
+let clickMode = false;
+function enableClickMode() {
+if (!document.getElementById('name').value) { alert('Введите название!'); return; }
+clickMode = true;
+map.getContainer().style.cursor = 'crosshair';
+}
+
+map.on('click', function(e) {
+if (!clickMode) return;
+const name = document.getElementById('name').value;
+savedPoints.push({ name, lat: e.latlng.lat, lng: e.latlng.lng });
+localStorage.setItem('myPoints', JSON.stringify(savedPoints));
+L.marker([e.latlng.lat, e.latlng.lng]).addTo(map).bindPopup(`<div class="font-bold">${name}</div>`);
+clickMode = false;
+map.getContainer().style.cursor = '';
+document.getElementById('name').value = '';
+});
+
+function exportPoints() {
+prompt("Скопируй этот код и отправь друзьям в чат:", localStorage.getItem('myPoints'));
+}
+
+function importPoints() {
+const data = prompt("Вставь код, полученный от друга:");
+if (data) {
+localStorage.setItem('myPoints', data);
+location.reload();
+}
+}
+
+renderPoints();
+
+L.Routing.control({
+waypoints: [L.latLng(59.93, 30.33), L.latLng(55.19, 30.20), L.latLng(53.90, 27.55)],
+lineOptions: { styles: [{ color: '#3b82f6', weight: 6 }] },
+addWaypoints: false,
+draggableWaypoints: false,
+showAlternatives: false
+}).addTo(map);
+</script>
+</body>
+</html>
